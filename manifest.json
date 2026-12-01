@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "틈 — 다시 돌아올 수 있게",
+  "version": "0.12.0",
+  "description": "하던 일에 책갈피를 남기고 편하게 쉬어가요.",
+  "permissions": [
+    "tabs",
+    "storage",
+    "alarms",
+    "idle"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "틈",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "pet.png",
+        "pet-peek.png",
+        "pet-seed.png",
+        "hamster.png",
+        "hamster-peek.png",
+        "hamster-seed.png"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ]
+    }
+  ]
+}
