@@ -5,6 +5,7 @@
 - 배포: https://safemomentstudy.vercel.app/
 - 학습 앱: 루트의 `index.html` (Auth Study Lab 2.0, 정적 HTML 한 파일)
 - Touch ID Lab: `/lab/` — 카카오뱅크 공개 터치 데이터 분석 화면 (정적 HTML, `lab/data/metrics.json`을 읽음). 분석 가정과 한계는 `research/data-feasibility.md`
+- Prototype: `/lab/proto/` — 한 손 PIN 키패드와 추가 확인 흐름 개념 프로토타입. 가설과 근거는 `research/hypotheses.md`
 
 ## 구조
 

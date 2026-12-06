@@ -83,6 +83,19 @@ function hbar(container, rows, { max, ticks, fmtVal, label, labelW = 64 }) {
   });
 }
 
+// 키 중심은 B 그룹별로 추정돼 있다. 히트맵 라벨 위치에는 두 그룹 중심의 평균을 쓴다.
+function cells(kp) {
+  const by = new Map();
+  for (const k of kp.key_centers) {
+    const key = `${k.row},${k.col}`;
+    if (!by.has(key)) by.set(key, { row: k.row, col: k.col, xs: [], ys: [], per: {} });
+    const c = by.get(key);
+    c.xs.push(k.x); c.ys.push(k.y); c.per[k.B] = k;
+  }
+  const avg = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+  return [...by.values()].map((c) => ({ ...c, x: avg(c.xs), y: avg(c.ys) }));
+}
+
 function heatmap(container, kp) {
   const size = Math.min(container.clientWidth || 320, 360);
   container.innerHTML = '';
@@ -107,7 +120,7 @@ function heatmap(container, kp) {
     }
   }
   const share = kp.cell_share_pct;
-  for (const k of kp.key_centers) {
+  for (const k of cells(kp)) {
     const cx = pad + k.x * inner, cy = k.y * inner;
     el('circle', { cx, cy, r: 3, class: 'center' }, s);
     text(s, cx, cy + 18, `${share[k.row][k.col].toFixed(1)}%`, { 'text-anchor': 'middle', class: 'value', 'paint-order': 'stroke', stroke: 'var(--surface)', 'stroke-width': 3 });
@@ -241,11 +254,12 @@ function render(m) {
   // 03
   const drawHeat = () => heatmap($('#c-heat'), kp);
   drawHeat();
-  const shares = kp.key_centers.map((k) => kp.cell_share_pct[k.row][k.col]);
+  const keyCells = cells(kp);
+  const shares = keyCells.map((k) => kp.cell_share_pct[k.row][k.col]);
   const raw = kp.raw_position_first_touch;
-  $('#keypad-obs').textContent = `전체 터치 ${fmt(kp.touches)}개가 ${kp.key_centers.length}개 칸에 ${Math.min(...shares)}~${Math.max(...shares)}%씩 거의 고르게 나뉩니다. 첫 터치 X좌표의 같은 ID 안 흔들림(표준편차 중앙값 ${raw.X1.within_id_sd_median})이 ID별 평균끼리의 차이(${raw.X1.between_id_sd_of_means})보다 큽니다.`;
-  table($('#t-keypad'), ['칸 (행, 열)', '키 중심 X', '키 중심 Y', '터치 비율'],
-    kp.key_centers.map((k) => [`${k.row + 1}, ${k.col + 1}`, k.x, k.y, `${kp.cell_share_pct[k.row][k.col]}%`]));
+  $('#keypad-obs').textContent = `전체 터치 ${fmt(kp.touches)}개가 ${keyCells.length}개 칸에 ${Math.min(...shares)}~${Math.max(...shares)}%씩 거의 고르게 나뉩니다. 첫 터치 X좌표의 같은 ID 안 흔들림(표준편차 중앙값 ${raw.X1.within_id_sd_median})이 ID별 평균끼리의 차이(${raw.X1.between_id_sd_of_means})보다 큽니다.`;
+  table($('#t-keypad'), ['칸 (행, 열)', '키 중심 B=0 (X, Y)', '키 중심 B=1 (X, Y)', '터치 비율'],
+    keyCells.map((k) => [`${k.row + 1}, ${k.col + 1}`, `${k.per[0].x}, ${k.per[0].y}`, `${k.per[1].x}, ${k.per[1].y}`, `${kp.cell_share_pct[k.row][k.col]}%`]));
 
   // 04
   const seg = $('#seg');

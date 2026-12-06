@@ -181,21 +181,31 @@ def keypad(df):
     cells = pd.crosstab(yb.ravel(), xb.ravel()).reindex(index=range(4), columns=range(3), fill_value=0)
     total = cells.to_numpy().sum()
 
-    # 키 중심 추정: 칸별 중앙값 (작업 가정). 거의 비어 있는 칸은 키로 보지 않는다.
+    # 키 중심 추정: B 그룹별·칸별 중앙값 (작업 가정). B에 따라 키패드 모양이 달라 그룹을 섞지 않는다.
+    # 거의 비어 있는 칸은 키로 보지 않는다.
+    b = np.repeat(df["B"].to_numpy()[:, None], 6, axis=1)
     centers = {}
-    for row in range(4):
-        for col in range(3):
-            m = (yb == row) & (xb == col)
-            if m.sum() > 0.01 * total:
-                centers[(row, col)] = (np.median(X[m]), np.median(Y[m]))
+    for g in sorted(df["B"].unique()):
+        for row in range(4):
+            for col in range(3):
+                m = (b == g) & (yb == row) & (xb == col)
+                if m.sum() > 0.01 * (b == g).sum():
+                    centers[(int(g), row, col)] = (np.median(X[m]), np.median(Y[m]))
     cx = np.full(X.shape, np.nan)
     cy = np.full(Y.shape, np.nan)
-    for (row, col), (mx, my) in centers.items():
-        m = (yb == row) & (xb == col)
+    for (g, row, col), (mx, my) in centers.items():
+        m = (b == g) & (yb == row) & (xb == col)
         cx[m], cy[m] = mx, my
     on_key = ~np.isnan(cx)
     ids = np.repeat(df["A_new"].to_numpy()[:, None], 6, axis=1)
     dx, dy = (X - cx)[on_key], (Y - cy)[on_key]
+    column_spread = {
+        str(g): {
+            f"col{col}": r(np.std((X - cx)[on_key & (b == g) & (xb == col)]))
+            for col in range(3)
+        }
+        for g in sorted(df["B"].unique())
+    }
 
     dens, xe, ye = np.histogram2d(X.ravel(), Y.ravel(), bins=40, range=[[0, 1], [0, 1]])
     return {
@@ -205,8 +215,9 @@ def keypad(df):
         "cell_counts": cells.to_numpy().tolist(),
         "cell_share_pct": (cells.to_numpy() / total * 100).round(1).tolist(),
         "key_centers": [
-            {"row": k[0], "col": k[1], "x": r(v[0]), "y": r(v[1])} for k, v in sorted(centers.items())
+            {"B": k[0], "row": k[1], "col": k[2], "x": r(v[0]), "y": r(v[1])} for k, v in sorted(centers.items())
         ],
+        "x_offset_sd_by_column": column_spread,
         "touches_off_key": int((~on_key).sum()),
         "density_40x40": {"x_edges": [r(e) for e in xe], "y_edges": [r(e) for e in ye], "counts": dens.astype(int).tolist()},
         "raw_position_first_touch": {
@@ -216,6 +227,34 @@ def keypad(df):
         "offset_from_key_center": {
             "dx": within_between(dx, ids[on_key]),
             "dy": within_between(dy, ids[on_key]),
+        },
+    }
+
+
+def reach(df, intervals, keep):
+    """앞 키와의 격자 거리(칸)에 따른 터치 간격. 첫 간격(키 찾기 포함)은 제외."""
+    X = df[X_COLS].to_numpy()
+    Y = df[Y_COLS].to_numpy()
+    xb, yb = np.digitize(X, X_EDGES), np.digitize(Y, Y_EDGES)
+    rows = []
+    for i in range(1, 5):
+        d = np.hypot(yb[:, i + 1] - yb[:, i], xb[:, i + 1] - xb[:, i])
+        rows.append(pd.DataFrame({"id": df["A_new"].to_numpy(), "d": d.round(2), "iv": intervals[:, i], "keep": keep}))
+    t = pd.concat(rows)
+    t = t[t["keep"]]
+    by_d = t.groupby("d")["iv"].agg(["count", "median"])
+    by_d = by_d[by_d["count"] >= 100]
+    t["cls"] = np.where(t["d"] == 0, "same", np.where(t["d"] >= 2, "far", "near"))
+    per_id = t.groupby(["id", "cls"])["iv"].median().unstack().dropna()
+    return {
+        "note": "격자 거리는 칸 단위(가로·세로 1칸=1). 2~5번째 간격만 사용",
+        "interval_by_distance": [
+            {"cells": r(d, 2), "transitions": int(c), "median_ms": r(m, 1)} for d, (c, m) in by_d.iterrows()
+        ],
+        "within_id": {
+            "ids": int(len(per_id)),
+            "far_minus_near_median_ms": r((per_id["far"] - per_id["near"]).median(), 1),
+            "share_far_slower": r((per_id["far"] > per_id["near"]).mean()),
         },
     }
 
@@ -272,6 +311,7 @@ def main():
         "timing": timing(df, intervals, keep),
         "variability": variability(df, intervals, keep),
         "keypad": keypad(df),
+        "reach": reach(df, intervals, keep),
         "sample_ids": sample_ids(df, keep),
     }
 

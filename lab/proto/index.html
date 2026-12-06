@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SafeMoment Prototype</title>
+<meta name="description" content="한 손에 맞춘 PIN 키패드와 본인을 탓하지 않는 추가 확인 흐름 — 연구 기반 개념 프로토타입">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="proto.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="../">SafeMoment <span>Touch ID Lab</span></a>
+    <nav class="tabs" aria-label="페이지">
+      <a class="tab" href="../">Research</a>
+      <a class="tab active" href="./" aria-current="page">Prototype</a>
+      <span class="tab disabled" title="준비 중">Insights <small>준비 중</small></span>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap proto-wrap">
+  <section class="proto-intro">
+    <p class="badge">개념 프로토타입 · 카카오뱅크의 실제 정책·화면이 아닌 개인 연구</p>
+    <h1>엄지가 닿는 곳에서, 본인을 탓하지 않는 PIN 인증</h1>
+    <p class="lead">카카오뱅크 공개 PIN 터치 데이터와 행동 인증 연구에서 세운 가설 세 가지를 화면으로 옮겼습니다. 휴대폰 화면을 직접 눌러 보고, 오른쪽 주석에서 각 화면의 근거를 확인하세요.</p>
+    <ol class="hyp-list">
+      <li><b>H1</b> 키 사이 거리를 줄이고 엄지 범위에 두면 입력이 빨라지고 덜 흔들릴 것이다.</li>
+      <li><b>H2</b> 오른손 엄지 사용자에게 왼쪽 끝 키는 부정확하다. 쥔 손 쪽으로 붙이면 정확해질 것이다.</li>
+      <li><b>H3</b> 행동 신호가 평소와 다르다고 바로 막지 말고, 부담 적은 확인과 다른 방법을 주어야 한다.</li>
+    </ol>
+  </section>
+
+  <nav class="steps" id="steps" aria-label="화면 이동"></nav>
+
+  <div class="stage">
+    <div class="phone-col">
+      <div class="phone" id="phone">
+        <div class="status"><span>9:41</span><span class="concept">개념안</span></div>
+        <div class="screen" id="screen" aria-live="polite"></div>
+        <div class="sheet-back" id="sheet-back" hidden></div>
+        <div class="sheet" id="sheet" hidden></div>
+        <div class="toast" id="toast" hidden></div>
+      </div>
+      <div class="demo">
+        <p class="demo-title">시연 도구 <small>실제 판정 모델이 아닌 시연용 스위치</small></p>
+        <label class="switch"><input type="checkbox" id="demo-unusual"><span></span>다음 PIN 입력을 "평소와 다른 입력"으로 가정하기 (H3)</label>
+        <div class="demo-btns">
+          <button type="button" id="demo-suggest">한 손 모드 제안 띄워 보기 (H2)</button>
+          <button type="button" id="demo-newpin">연습용 PIN 새로 만들기</button>
+        </div>
+        <p class="pointer" id="pointer-note"></p>
+      </div>
+    </div>
+
+    <aside class="notes-col" id="notes" aria-live="polite"></aside>
+  </div>
+</main>
+
+<footer class="wrap foot">SafeMoment · 개인 학습·연구 프로젝트 · 카카오뱅크와 무관. 입력 기록은 이 브라우저 탭 안에서만 계산되며 저장·전송하지 않습니다. 새로고침하면 사라집니다.</footer>
+<script src="proto.js"></script>
+</body>
+</html>
