@@ -1,6 +1,6 @@
 # analysis/
 
-KakaoBank 공개 터치 데이터를 집계해 `outputs/metrics.json`을 만든다. 웹 화면은 이 JSON만 읽는다.
+KakaoBank 공개 터치 데이터를 집계해 `outputs/metrics.json`을 만들고, 같은 파일을 웹 화면용 `lab/data/metrics.json`에도 복사한다. 웹 화면은 이 JSON만 읽는다.
 원본 CSV는 저장소에 넣지 않는다(`analysis/data/`는 git 제외).
 
 ## 실행

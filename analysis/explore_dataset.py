@@ -30,6 +30,7 @@ DATASET_URL = (
 DATASET_SHA256 = "0af0e925b3236c0c1fe28510294329ca44d6017a3cc63ad046b73ed40de275ef"
 DEFAULT_CSV = ROOT / "data" / "data.csv"
 OUTPUT = ROOT / "outputs" / "metrics.json"
+WEB_OUTPUT = ROOT.parent / "lab" / "data" / "metrics.json"
 
 # 변동성 지표에서 제외할 입력 시도 기준 (SafeMoment 자체 기준, 공식 기준 아님)
 MIN_INTERVAL_MS = 50
@@ -136,6 +137,7 @@ def timing(df, intervals, keep):
     }
     return {
         "cumulative_column_medians": {c: r(df[c].median(), 1) for c in T_COLS},
+        "interval_medians_all_rows": {f"I{i + 1}": r(np.median(intervals[:, i]), 1) for i in range(5)},
         "interval_extremes_all_rows": {
             "intervals": int(intervals.size),
             "min_ms": int(intervals.min()),
@@ -273,9 +275,11 @@ def main():
         "sample_ids": sample_ids(df, keep),
     }
 
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(json.dumps(metrics, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"wrote {OUTPUT.relative_to(ROOT.parent)}")
+    text = json.dumps(metrics, ensure_ascii=False, indent=1) + "\n"
+    for out in (OUTPUT, WEB_OUTPUT):
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text, encoding="utf-8")
+        print(f"wrote {out.relative_to(ROOT.parent)}")
     m, v, k = metrics["meta"], metrics["variability"], metrics["keypad"]
     print(f"rows {metrics['schema']['rows']}, ids {metrics['schema']['unique_ids']}, "
           f"T increasing {metrics['schema']['t_strictly_increasing_rows']}")

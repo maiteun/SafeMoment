@@ -204,6 +204,13 @@
    "T4": 1601.0,
    "T5": 1923.0
   },
+  "interval_medians_all_rows": {
+   "I1": 360.0,
+   "I2": 369.0,
+   "I3": 319.0,
+   "I4": 343.0,
+   "I5": 260.0
+  },
   "interval_extremes_all_rows": {
    "intervals": 53980,
    "min_ms": 2,
