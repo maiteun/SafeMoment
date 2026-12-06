@@ -8,11 +8,12 @@ const STEPS = [
   ['consent', '1. 동의'],
   ['pin', '2. 엄지 키패드'],
   ['onehand', '3. 한 손 모드'],
-  ['suggest', '4. 한 손 모드 제안'],
-  ['verify', '5. 한 번 더 확인'],
-  ['alt', '6. 다른 방법'],
-  ['settings', '7. 설정'],
-  ['compare', '8. 비교 모드'],
+  ['arc', '4. 엄지 호 키패드'],
+  ['suggest', '5. 한 손 모드 제안'],
+  ['verify', '6. 한 번 더 확인'],
+  ['alt', '7. 다른 방법'],
+  ['settings', '8. 설정'],
+  ['compare', '9. 비교 모드'],
 ];
 
 const state = {
@@ -60,7 +61,36 @@ const sd = (a) => {
 // ---------- 키패드 ----------
 // 3×4 격자. 숫자 10개를 9칸 + 맨 아래 가운데에 매번 무작위 배치, 맨 아래 왼쪽은 빈칸
 // (공개 데이터의 키 위치, 2021년 앱 화면 캡처와 같은 형태).
+// 엄지 호 배치: 쥔 손 쪽 아래 모서리를 엄지 뿌리로 보고, 세 겹의 호 위에 키를 놓는다.
+// 좌표는 320×320 기준(%로 변환). 엄지가 편한 가운데 호에 키를 가장 많이 두고,
+// 누르기 어려운 먼 호와 엄지 뿌리 쪽 호의 키는 크게 둔다(Trudeau 외 2012, Park 외 2008).
+const ARC = { near: { r: 118, size: 62, phis: [25, 65] }, mid: { r: 196, size: 54, phis: [8, 26.5, 45, 63.5, 82] }, far: { r: 276, size: 64, phis: [10, 33, 57, 80] } };
+function arcSlots() {
+  const slots = [];
+  for (const ring of ['far', 'mid', 'near']) {
+    for (const phi of ARC[ring].phis) {
+      const rad = (phi * Math.PI) / 180;
+      slots.push({ ring, size: ARC[ring].size, x: 320 - ARC[ring].r * Math.cos(rad), y: 320 - ARC[ring].r * Math.sin(rad) });
+    }
+  }
+  return slots; // far 4 + mid 5 + near 2 = 11 (숫자 10 + 지우기)
+}
+function arcKeypadHTML({ align, order }) {
+  const slots = arcSlots();
+  const del = slots.findIndex((s) => s.ring === 'near'); // 자주 쓰지 않는 지우기를 엄지 뿌리 쪽 아래 칸에
+  let di = 0;
+  const html = slots.map((s, i) => {
+    const x = align === 'left' ? 320 - s.x : s.x;
+    const st = `left:${((x - s.size / 2) / 320) * 100}%;top:${((s.y - s.size / 2) / 320) * 100}%;width:${(s.size / 320) * 100}%;height:${(s.size / 320) * 100}%`;
+    if (i === del) return `<button type="button" class="key fn" data-fn="del" aria-label="지우기" style="${st}">⌫</button>`;
+    const d = order[di++];
+    return `<button type="button" class="key ring-${s.ring}" data-d="${d}" data-col="${s.ring === 'far' ? (align === 'left' ? 2 : 0) : s.ring === 'near' ? (align === 'left' ? 0 : 2) : 1}" data-ring="${s.ring}" style="${st}">${d}</button>`;
+  }).join('');
+  return `<div class="kp arc ${align}" id="kp">${html}</div>`;
+}
+
 function keypadHTML({ layout, align, order }) {
+  if (layout === 'arc') return arcKeypadHTML({ align: align === 'left' ? 'left' : 'right', order });
   const pos = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10];
   const cells = Array(12).fill(null);
   pos.forEach((p, i) => { cells[p] = order[i]; });
@@ -75,8 +105,12 @@ function keypadHTML({ layout, align, order }) {
 }
 
 function alignHTML() {
-  if (state.layout !== 'thumb') return '<span>현재 방식 (전체 폭)</span>';
   const b = (v, l) => `<button type="button" data-align="${v}" aria-pressed="${state.align === v}">${l}</button>`;
+  if (state.layout === 'arc') {
+    if (state.align === 'center') state.align = 'right';
+    return `<span>엄지 호 키패드</span><div class="align" role="group" aria-label="쥔 손">${b('left', '◀ 왼손')}${b('right', '오른손 ▶')}</div>`;
+  }
+  if (state.layout !== 'thumb') return '<span>현재 방식 (전체 폭)</span>';
   return `<span>엄지 키패드</span><div class="align" role="group" aria-label="키패드 위치">${b('left', '◀ 왼손')}${b('center', '가운데')}${b('right', '오른손 ▶')}</div>`;
 }
 
@@ -164,7 +198,8 @@ const screens = {
   },
 
   settings() {
-    const b = (v, l) => `<button type="button" data-layout="${v}" aria-pressed="${(state.layout === 'standard' ? 'standard' : state.align) === v}">${l}</button>`;
+    const cur = state.layout === 'standard' ? 'standard' : state.layout === 'arc' ? `arc-${state.align}` : state.align;
+    const b = (v, l) => `<button type="button" data-layout="${v}" aria-pressed="${cur === v}">${l}</button>`;
     return `
       <button type="button" class="p-back" data-go="pin" aria-label="뒤로">←</button>
       <h2>PIN·보안 설정</h2>
@@ -176,7 +211,7 @@ const screens = {
       </div>
       <div class="set-group">
         <h3>키패드 위치</h3>
-        <div class="seg-mini" role="group" aria-label="키패드 위치">${b('standard', '전체 폭 (현재 방식)')}${b('left', '왼손')}${b('center', '엄지 가운데')}${b('right', '오른손')}</div>
+        <div class="seg-mini" role="group" aria-label="키패드 위치">${b('standard', '전체 폭 (현재 방식)')}${b('left', '왼손')}${b('center', '엄지 가운데')}${b('right', '오른손')}${b('arc-left', '엄지 호 왼손')}${b('arc-right', '엄지 호 오른손')}</div>
       </div>`;
   },
 
@@ -184,8 +219,8 @@ const screens = {
     const c = state.cmp;
     if (!c || c.phase === 'intro') {
       return `
-        <h2>두 배치로 직접 눌러 보기</h2>
-        <p>같은 연습용 PIN을 현재 방식(전체 폭)과 엄지 배치로 각각 5번씩 입력해요. 끝나면 내 입력 시간과 흔들림을 비교해 보여드려요.</p>
+        <h2>세 배치로 직접 눌러 보기</h2>
+        <p>같은 연습용 PIN을 현재 방식(전체 폭), 엄지 격자, 엄지 호 배치로 각각 5번씩 입력해요. 끝나면 내 입력 시간과 흔들림을 비교해 보여드려요.</p>
         <ul class="consent-list">
           <li><b>순서는 무작위</b>먼저 하는 쪽이 손에 덜 익어 불리할 수 있어서 순서를 섞어요</li>
           <li><b>휴대폰으로 해 주세요</b>마우스 클릭은 손가락 터치와 달라 비교가 어려워요</li>
@@ -202,7 +237,7 @@ const screens = {
     return `
       <div class="pin-head">
         <span class="practice">연습용 PIN <code>${c.pin}</code></span>
-        <h2>${c.round + 1}/2 · ${r === 'standard' ? '현재 방식 (전체 폭)' : '엄지 배치'}</h2>
+        <h2>${c.round + 1}/${c.order.length} · ${LAYOUT_NAME[r]}</h2>
       </div>
       <div class="cmp-prog">${prog}</div>
       <p class="cmp-tag">${done}/5회 완료</p>
@@ -213,6 +248,9 @@ const screens = {
       </div>`;
   },
 };
+
+const LAYOUT_NAME = { standard: '현재 방식 (전체 폭)', thumb: '엄지 격자', arc: '엄지 호' };
+const LAYOUT_SHORT = { standard: '현재', thumb: '격자', arc: '호' };
 
 function summarize(list) {
   return {
@@ -226,31 +264,32 @@ function summarize(list) {
 
 function compareResult() {
   const c = state.cmp;
-  const A = summarize(c.data.standard), B = summarize(c.data.thumb);
+  const keys = ['standard', 'thumb', 'arc'];
+  const S = Object.fromEntries(keys.map((k) => [k, summarize(c.data[k])]));
   const mouse = c.pointerTypes.has('mouse');
-  const bars = (title, a, b, unit, d = 0) => {
-    const mx = Math.max(a, b) || 1;
-    return `<div class="res-row"><h4>${title}</h4>
-      <div class="res-bar"><span>현재</span><div class="t"><div class="f" style="width:${(a / mx) * 100}%"></div></div><span class="n">${fmt(a, d)}${unit}</span></div>
-      <div class="res-bar"><span>엄지</span><div class="t"><div class="f b" style="width:${(b / mx) * 100}%"></div></div><span class="n">${fmt(b, d)}${unit}</span></div></div>`;
+  const bars = (title, pick, unit, d = 0) => {
+    const vals = keys.map((k) => pick(S[k]));
+    const mx = Math.max(...vals) || 1;
+    return `<div class="res-row"><h4>${title}</h4>${keys.map((k, i) => `
+      <div class="res-bar"><span>${LAYOUT_SHORT[k]}</span><div class="t"><div class="f${i ? ' b' : ''}" style="width:${(vals[i] / mx) * 100}%"></div></div><span class="n">${fmt(vals[i], d)}${unit}</span></div>`).join('')}</div>`;
   };
   return `
     <h2>내 입력 비교 결과</h2>
-    <p>${c.order[0] === 'standard' ? '현재 방식 → 엄지' : '엄지 → 현재 방식'} 순서로 각 5회 입력했어요.${mouse ? ' <b>마우스 입력이 섞여 있어요.</b>' : ''}</p>
+    <p>${c.order.map((k) => LAYOUT_SHORT[k]).join(' → ')} 순서로 각 5회 입력했어요.${mouse ? ' <b>마우스 입력이 섞여 있어요.</b>' : ''}</p>
     <div class="res">
-      ${bars('입력 시간 중앙값 (첫 터치 → 마지막 터치)', A.total, B.total, 'ms')}
-      ${bars('터치 간격 중앙값', A.interval, B.interval, 'ms')}
-      ${bars('시도마다의 흔들림 (변동계수)', A.cv * 100, B.cv * 100, '%', 1)}
-      ${bars('키 중심에서 벗어난 정도 (키 크기 대비)', A.off * 100, B.off * 100, '%', 1)}
+      ${bars('입력 시간 중앙값 (첫 터치 → 마지막 터치)', (x) => x.total, 'ms')}
+      ${bars('터치 간격 중앙값', (x) => x.interval, 'ms')}
+      ${bars('시도마다의 흔들림 (변동계수)', (x) => x.cv * 100, '%', 1)}
+      ${bars('키 중심에서 벗어난 정도 (키 크기 대비)', (x) => x.off * 100, '%', 1)}
     </div>
-    <p class="caveat">한 사람이 10번 입력한 결과예요. 엄지 배치가 더 낫다는 증거가 아니라, 가설 H1을 직접 느껴 보는 체험이에요. 여러 사람이 참여한 테스트가 있어야 판단할 수 있어요.</p>
+    <p class="caveat">한 사람이 15번 입력한 결과예요. 어느 배치가 더 낫다는 증거가 아니라, 가설을 직접 느껴 보는 체험이에요. 여러 사람이 참여한 테스트가 있어야 판단할 수 있어요.</p>
     <div class="grow"></div>
     <button type="button" class="p-btn sub" id="cmp-again">다시 비교하기</button>`;
 }
 
 // ---------- 렌더 ----------
 function render() {
-  const view = state.screen === 'onehand' || state.screen === 'suggest' ? 'pin' : state.screen;
+  const view = ['onehand', 'suggest', 'arc'].includes(state.screen) ? 'pin' : state.screen;
   $('#screen').innerHTML = screens[view]();
   $('#screen').scrollTop = 0;
   const stepKey = { done: 'pin', altok: 'alt' }[state.screen] || state.screen;
@@ -266,6 +305,7 @@ function go(screen) {
   state.taps = [];
   if (screen === 'onehand') { state.layout = 'thumb'; state.align = 'right'; }
   if (screen === 'suggest') { state.layout = 'thumb'; state.align = 'center'; }
+  if (screen === 'arc') { state.layout = 'arc'; state.align = 'right'; }
   state.screen = screen;
   state.order = shuffle();
   render();
@@ -329,7 +369,7 @@ function finishAttempt() {
     c.data[c.order[c.round]].push(a);
     taps.forEach((t) => c.pointerTypes.add(t.type));
     if (c.data[c.order[c.round]].length >= 5) {
-      if (c.round === 0) { c.round = 1; state.msg = '좋아요. 이제 다른 배치로 5번 입력해 주세요'; } else { c.phase = 'result'; state.msg = ''; }
+      if (c.round < c.order.length - 1) { c.round += 1; state.msg = `좋아요. 이제 ${LAYOUT_NAME[c.order[c.round]]} 배치로 5번 입력해 주세요`; } else { c.phase = 'result'; state.msg = ''; }
     } else state.msg = '';
     return render();
   }
@@ -397,7 +437,9 @@ $('#phone').addEventListener('click', (e) => {
   const lay = t.closest('[data-layout]');
   if (lay) {
     const v = lay.dataset.layout;
-    if (v === 'standard') state.layout = 'standard'; else { state.layout = 'thumb'; state.align = v; }
+    if (v === 'standard') state.layout = 'standard';
+    else if (v.startsWith('arc-')) { state.layout = 'arc'; state.align = v.slice(4); }
+    else { state.layout = 'thumb'; state.align = v; }
     return render();
   }
   if (t.id === 'c-yes') { state.behavior = true; return go('pin'); }
@@ -415,7 +457,9 @@ $('#phone').addEventListener('click', (e) => {
   if (t.id === 's-relearn') { state.attempts = []; return showSheet('<h3>다시 익히는 중이에요</h3><p>앞으로 몇 번의 입력은 습관을 익히는 데만 쓰고, 평소와 다르다는 이유로 추가 확인을 요청하지 않아요.</p><p style="font-size:12px">익히는 기간은 정책 영역이라 정하지 않았어요.</p><button type="button" class="p-btn" id="sheet-close">확인</button>'); }
   if (t.id === 's-clear') { state.attempts = []; state.last = null; return render(); }
   if (t.id === 'cmp-start' || t.id === 'cmp-again') {
-    state.cmp = { phase: 'run', order: Math.random() < 0.5 ? ['standard', 'thumb'] : ['thumb', 'standard'], round: 0, data: { standard: [], thumb: [] }, pin: newPin(), pointerTypes: new Set() };
+    const order = ['standard', 'thumb', 'arc'];
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    state.cmp = { phase: 'run', order, round: 0, data: { standard: [], thumb: [], arc: [] }, pin: newPin(), pointerTypes: new Set() };
     state.entered = []; state.taps = []; state.msg = ''; state.order = shuffle();
     return render();
   }
@@ -432,9 +476,9 @@ $('#steps').addEventListener('click', (e) => {
   if (b.dataset.s === 'compare') state.cmp = null;
   go(b.dataset.s);
 });
-$('#demo-unusual').addEventListener('change', (e) => { state.demoUnusual = e.target.checked; if (e.target.checked && !['pin', 'onehand', 'suggest'].includes(state.screen)) go('pin'); });
+$('#demo-unusual').addEventListener('change', (e) => { state.demoUnusual = e.target.checked; if (e.target.checked && !['pin', 'onehand', 'suggest', 'arc'].includes(state.screen)) go('pin'); });
 $('#demo-suggest').addEventListener('click', () => { if (!['pin', 'onehand', 'suggest'].includes(state.screen)) go('pin'); state.align = 'center'; state.layout = 'thumb'; render(); showSuggest('right', true); });
-$('#demo-newpin').addEventListener('click', () => { state.pin = newPin(); if (state.screen === 'pin' || state.screen === 'onehand') render(); });
+$('#demo-newpin').addEventListener('click', () => { state.pin = newPin(); if (['pin', 'onehand', 'arc'].includes(state.screen)) render(); });
 
 const seen = new Set();
 function noteSeen(type) {
@@ -481,7 +525,7 @@ function notesData() {
         S2('현재 방식(AS-IS): 2021-09-09 개인 블로그의 카카오뱅크 앱 캡처를 보면, 6자리 인증 비밀번호 입력 키패드는 화면 아래쪽 전체 폭을 쓰는 3×4 격자이고 숫자 배치가 매번 바뀝니다. 맨 아래 줄은 왼쪽 빈칸, 가운데 숫자, 오른쪽 지우기입니다. 현재 앱과는 다를 수 있습니다.'),
         D('캡처 속 키 열의 가로 위치는 화면 폭의 0.16·0.50·0.83이고, 공개 데이터에서 추정한 키 중심은 0.16·0.51·0.84입니다. 맨 아래 줄에 가운데 칸만 숫자인 것도 같습니다. 공개 데이터가 이런 전체 폭 키패드에서 수집됐을 가능성이 높습니다(추정).'),
       ],
-      design: ['키패드 폭을 줄이고 키 사이 간격을 좁혀 엄지 이동 거리를 줄였습니다. 키 높이는 거의 유지했습니다.', '숫자 배치는 매번 무작위로 섞습니다. 보안 장치는 그대로입니다.', '키패드 위 버튼으로 왼손·가운데·오른손 위치를 바로 바꿀 수 있습니다.', '설정에서 "전체 폭 (현재 방식)"을 고르면 현재 방식과 비교할 수 있습니다. 비교 모드에서는 두 배치의 입력 시간을 직접 잴 수 있습니다.'],
+      design: ['키패드 폭을 줄이고 키 사이 간격을 좁혀 엄지 이동 거리를 줄였습니다. 키 높이는 거의 유지했습니다.', '숫자 배치는 매번 무작위로 섞습니다. 보안 장치는 그대로입니다.', '키패드 위 버튼으로 왼손·가운데·오른손 위치를 바로 바꿀 수 있습니다.', '설정에서 "전체 폭 (현재 방식)"을 고르면 현재 방식과 비교할 수 있습니다. 비교 모드에서는 세 배치의 입력 시간을 직접 잴 수 있습니다.'],
       limits: [X('키 간격을 줄이면 잘못 누르는 경우가 늘 수 있습니다. 이 맞교환은 여러 사람이 참여한 테스트로만 판단할 수 있습니다.'), X('공개 데이터의 키패드 실제 크기(mm)는 알 수 없어 거리는 "칸" 단위로만 비교했습니다.')],
     },
     onehand: {
@@ -493,6 +537,17 @@ function notesData() {
       ],
       design: ['키패드를 쥔 손 쪽으로 붙여 반대쪽 끝 키까지의 거리를 줄입니다.', '쥐는 방식이 자주 바뀐다는 근거에 따라, 고정 설정이 아니라 키패드 위에서 한 번에 바꿀 수 있게 했습니다.'],
       limits: [X('손 쪽으로 붙였을 때 실제로 정확도가 오르는지는 검증하지 않았습니다.')],
+    },
+    arc: {
+      title: '엄지 호 키패드', tags: ['H2′', '실험안'],
+      ev: [
+        L('오른손 사용자 10명의 한 손 탭 실험에서, 엄지 뿌리 가까운 오른쪽 아래 키가 가장 느리고 부정확했습니다(엄지를 과하게 굽혀야 함). 엄지가 편한 자세인 오른쪽 위·왼쪽 가운데 키가 가장 좋았습니다. 저자들은 자주 쓰는 키를 엄지 뿌리 근처에 두지 말라고 권합니다(Trudeau 외, J. Biomechanics, 2012).'),
+        L('한 손 엄지 입력 30명 실험에서 키가 클수록 성공률이 높았고, 작은 키는 가장자리·모서리에서 가장 많이 실패했습니다(Park 외, MobileHCI, 2008. 소형 PDA로 실험).'),
+        D(colLine),
+        L('한 손용 곡선·사분원 키보드는 작은 키의 QWERTY보다 오류가 적었지만 더 빠르지는 않았습니다(Zhang & Deng, AVI, 2022, 18명).'),
+      ],
+      design: ['가설 H2′: 엄지가 편한 가운데 띠에 키를 많이 두고, 누르기 어려운 먼 끝과 엄지 뿌리 쪽 키를 크게 만들면 위치에 따른 부정확함이 줄어들 것이다.', '쥔 손 쪽 아래 모서리를 엄지 뿌리로 보고 세 겹의 호에 키를 놓았습니다. 가운데 호에 5개(크기 54), 먼 호에 4개(64), 엄지 뿌리 쪽 호에 2개(62)입니다(320 기준 단위).', '엄지 뿌리 쪽에는 자주 쓰지 않는 지우기를 두었습니다.', '숫자 10개는 매번 무작위로 섞습니다. 왼손·오른손 버튼으로 좌우를 뒤집습니다.'],
+      limits: [X('PIN 숫자판의 호 배치를 직접 실험한 연구는 찾지 못했습니다. 실험안입니다.'), X('무작위 키패드는 고정 키패드보다 입력이 느리다는 보고가 있습니다(Ryu 외, 2010. 검색 결과로만 확인). 격자가 아닌 배치는 숫자 찾는 시간을 더 늘릴 수 있습니다. 비교 모드에서 직접 재 볼 수 있습니다.'), X('엄지가 닿는 범위는 손 크기, 기기 크기, 쥐는 방식에 따라 달라집니다(Bergstrom-Lehtovirta & Oulasvirta, CHI, 2014. 검색 결과로만 확인). 여기 반지름은 시연용 값 하나입니다.')],
     },
     suggest: {
       title: '한 손 모드 제안', tags: ['H2', '차별화'],
@@ -531,7 +586,7 @@ function notesData() {
     compare: {
       title: '비교 모드', tags: ['H1 체험'],
       ev: [D(reachLine)],
-      design: ['같은 연습용 PIN을 현재 방식(전체 폭)과 엄지 배치로 5회씩 입력하고, 입력 시간·간격·흔들림·키 중심 벗어남을 비교합니다.', '먼저 하는 쪽이 불리할 수 있어 순서를 무작위로 정합니다.', '입력 방식(터치/마우스)을 기록해 마우스가 섞이면 알려 줍니다.'],
+      design: ['같은 연습용 PIN을 현재 방식(전체 폭), 엄지 격자, 엄지 호 배치로 5회씩 입력하고, 입력 시간·간격·흔들림·키 중심 벗어남을 비교합니다.', '먼저 하는 쪽이 불리할 수 있어 순서를 무작위로 정합니다.', '입력 방식(터치/마우스)을 기록해 마우스가 섞이면 알려 줍니다.'],
       limits: [X('한 사람의 결과라 일반화할 수 없습니다.'), X('웹 키패드는 네이티브 앱과 측정 환경이 달라 공개 데이터 수치와 직접 비교하지 않습니다.')],
     },
   };

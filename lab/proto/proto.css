@@ -67,6 +67,13 @@
 .kp.standard { width: calc(100% + 40px); margin: 0 -20px -20px; padding: 10px 0 22px; gap: 0; background: var(--p-bg); border-top: 1px solid var(--p-line); }
 .kp.standard .key { height: 56px; font-size: 23px; font-weight: 500; background: transparent; border-radius: 0; }
 .kp .key.empty { display: block; background: transparent; cursor: default; }
+/* 엄지 호: 정사각형 영역 안에 키를 절대 위치로. 먼 호 키가 가장 큼 */
+.kp.arc { position: relative; display: block; width: min(100%, 340px); aspect-ratio: 1 / 1; margin: 0 0 -6px; }
+.kp.arc.right { margin-left: auto; }
+.kp.arc.left { margin-right: auto; }
+.kp.arc .key { position: absolute; border-radius: 50%; font-size: 21px; display: grid; place-items: center; padding: 0; }
+.kp.arc .key.ring-far { font-size: 24px; }
+.kp.arc .key.fn { background: var(--p-soft); }
 /* 엄지 배치: 폭을 줄이고 간격을 좁혀 아래쪽에 붙임. 키 높이는 유지 */
 .kp.thumb { width: 74%; gap: 6px; margin-bottom: 4px; }
 .kp.thumb .key { height: 58px; font-size: 22px; }
