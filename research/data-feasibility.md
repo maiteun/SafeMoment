@@ -145,7 +145,9 @@ README 정의대로 각 값이 독립적인 터치 간격이라면 1만여 행 �
 - **확인 경로:** SNU Pure 서지·초록 페이지 (https://snu.elsevierpure.com/en/publications/normalizing-flow-based-latent-space-mapping-for-implicit-pattern-/). ScienceDirect 원문은 접근 실패.
 - **초록 수치:** 1,000명의 모바일 뱅킹 사용자 데이터. 잠재공간 매핑 없이 데이터 공간에서 ML만 쓴 방법 대비 integrated error 21.42% → 9.48%, EER 27.84% → 16.3%.
 - **키워드:** Randomized PIN pad, Touch dynamics, Normalizing flow, Anomaly detection 등.
-- **미확인:** 저자별 소속(Pure 페이지에 카카오뱅크 표기 없음), 사용 데이터가 이 CSV와 같은지, 학습/평가 분할, 임계값, 타인 정의, 데이터·코드 공개 여부.
+- **저자 소속 (2026-12-06 확인, OpenAlex 메타데이터):** Subin Kim·Daehee Han(카카오뱅크 연구개발 부문), Donghwa Shin·Jinho Shin(카카오뱅크 AI데이터사이언스 부문), Jaehyuk Heo·Pilsung Kang(서울대), Jeongseob Kim·Euisuk Chung(고려대). 카카오뱅크 소속 4명.
+- **관련 1차 자료:** 신동화(카카오뱅크), if(kakao)2022 「터치 습관으로 비대면 금융을 더 안전하게」(2022-12-08) — 인증 비밀번호 입력 화면에 적용, 터치 시간·좌표·OS·화면 크기·성별·연령대 사용, "사용자 89%가 인증 기록 5개 이하", 사용자 인증 EER 0.11(LSTM+ArcFace)·0.13(Siamese). 실제 도입은 보도로 확인(이코노미스트 2025-10-30, "2022년 금융권 최초", 2차).
+- **미확인:** 사용 데이터가 이 CSV와 같은지, 학습/평가 분할, 임계값, 타인 정의, 데이터·코드 공개 여부.
 - **표기 원칙:** 논문 수치는 "논문 실험 조건의 결과"로만 인용. 이 저장소의 분석값과 시각적으로 구분하고, 카카오뱅크 서비스의 오류율로 쓰지 않는다.
 
 ## 8. 미확인 · 후속 확인 목록
