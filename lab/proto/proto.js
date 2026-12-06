@@ -58,14 +58,15 @@ const sd = (a) => {
 };
 
 // ---------- 키패드 ----------
-// 3×4 격자. 숫자 10개를 9칸 + 맨 아래 가운데에 매번 무작위 배치(공개 데이터의 키패드 형태와 같음).
+// 3×4 격자. 숫자 10개를 9칸 + 맨 아래 가운데에 매번 무작위 배치, 맨 아래 왼쪽은 빈칸
+// (공개 데이터의 키 위치, 2021년 앱 화면 캡처와 같은 형태).
 function keypadHTML({ layout, align, order }) {
   const pos = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10];
   const cells = Array(12).fill(null);
   pos.forEach((p, i) => { cells[p] = order[i]; });
   const html = cells.map((d, p) => {
     const col = p % 3, row = Math.floor(p / 3);
-    if (p === 9) return '<button type="button" class="key fn" data-fn="shuffle" aria-label="숫자 다시 섞기">재배열</button>';
+    if (p === 9) return '<span class="key empty" aria-hidden="true"></span>';
     if (p === 11) return '<button type="button" class="key fn" data-fn="del" aria-label="지우기">⌫</button>';
     return `<button type="button" class="key" data-d="${d}" data-col="${col}" data-row="${row}">${d}</button>`;
   }).join('');
@@ -74,7 +75,7 @@ function keypadHTML({ layout, align, order }) {
 }
 
 function alignHTML() {
-  if (state.layout !== 'thumb') return '<span>기본 배치</span>';
+  if (state.layout !== 'thumb') return '<span>현재 방식 (전체 폭)</span>';
   const b = (v, l) => `<button type="button" data-align="${v}" aria-pressed="${state.align === v}">${l}</button>`;
   return `<span>엄지 키패드</span><div class="align" role="group" aria-label="키패드 위치">${b('left', '◀ 왼손')}${b('center', '가운데')}${b('right', '오른손 ▶')}</div>`;
 }
@@ -175,7 +176,7 @@ const screens = {
       </div>
       <div class="set-group">
         <h3>키패드 위치</h3>
-        <div class="seg-mini" role="group" aria-label="키패드 위치">${b('standard', '기본')}${b('left', '왼손')}${b('center', '엄지 가운데')}${b('right', '오른손')}</div>
+        <div class="seg-mini" role="group" aria-label="키패드 위치">${b('standard', '전체 폭 (현재 방식)')}${b('left', '왼손')}${b('center', '엄지 가운데')}${b('right', '오른손')}</div>
       </div>`;
   },
 
@@ -184,7 +185,7 @@ const screens = {
     if (!c || c.phase === 'intro') {
       return `
         <h2>두 배치로 직접 눌러 보기</h2>
-        <p>같은 연습용 PIN을 기본 배치와 엄지 배치로 각각 5번씩 입력해요. 끝나면 내 입력 시간과 흔들림을 비교해 보여드려요.</p>
+        <p>같은 연습용 PIN을 현재 방식(전체 폭)과 엄지 배치로 각각 5번씩 입력해요. 끝나면 내 입력 시간과 흔들림을 비교해 보여드려요.</p>
         <ul class="consent-list">
           <li><b>순서는 무작위</b>먼저 하는 쪽이 손에 덜 익어 불리할 수 있어서 순서를 섞어요</li>
           <li><b>휴대폰으로 해 주세요</b>마우스 클릭은 손가락 터치와 달라 비교가 어려워요</li>
@@ -201,7 +202,7 @@ const screens = {
     return `
       <div class="pin-head">
         <span class="practice">연습용 PIN <code>${c.pin}</code></span>
-        <h2>${c.round + 1}/2 · ${r === 'standard' ? '기본 배치' : '엄지 배치'}</h2>
+        <h2>${c.round + 1}/2 · ${r === 'standard' ? '현재 방식 (전체 폭)' : '엄지 배치'}</h2>
       </div>
       <div class="cmp-prog">${prog}</div>
       <p class="cmp-tag">${done}/5회 완료</p>
@@ -230,12 +231,12 @@ function compareResult() {
   const bars = (title, a, b, unit, d = 0) => {
     const mx = Math.max(a, b) || 1;
     return `<div class="res-row"><h4>${title}</h4>
-      <div class="res-bar"><span>기본</span><div class="t"><div class="f" style="width:${(a / mx) * 100}%"></div></div><span class="n">${fmt(a, d)}${unit}</span></div>
+      <div class="res-bar"><span>현재</span><div class="t"><div class="f" style="width:${(a / mx) * 100}%"></div></div><span class="n">${fmt(a, d)}${unit}</span></div>
       <div class="res-bar"><span>엄지</span><div class="t"><div class="f b" style="width:${(b / mx) * 100}%"></div></div><span class="n">${fmt(b, d)}${unit}</span></div></div>`;
   };
   return `
     <h2>내 입력 비교 결과</h2>
-    <p>${c.order[0] === 'standard' ? '기본 → 엄지' : '엄지 → 기본'} 순서로 각 5회 입력했어요.${mouse ? ' <b>마우스 입력이 섞여 있어요.</b>' : ''}</p>
+    <p>${c.order[0] === 'standard' ? '현재 방식 → 엄지' : '엄지 → 현재 방식'} 순서로 각 5회 입력했어요.${mouse ? ' <b>마우스 입력이 섞여 있어요.</b>' : ''}</p>
     <div class="res">
       ${bars('입력 시간 중앙값 (첫 터치 → 마지막 터치)', A.total, B.total, 'ms')}
       ${bars('터치 간격 중앙값', A.interval, B.interval, 'ms')}
@@ -277,7 +278,6 @@ function onKey(e) {
   if (!k) return;
   e.preventDefault();
   if (k.dataset.fn === 'del') { state.entered.pop(); state.taps.pop(); return refreshPin(); }
-  if (k.dataset.fn === 'shuffle') { state.order = shuffle(); return render(); }
   if (state.entered.length >= 6) return;
   const r = k.getBoundingClientRect();
   state.taps.push({
@@ -478,8 +478,10 @@ function notesData() {
       ev: [
         D(reachLine),
         L('현장 관찰 1,333건 중 화면을 조작하던 780명의 49%가 한 손으로 폰을 쥐었습니다(Hoober, 2013).'),
+        S2('현재 방식(AS-IS): 2021-09-09 개인 블로그의 카카오뱅크 앱 캡처를 보면, 6자리 인증 비밀번호 입력 키패드는 화면 아래쪽 전체 폭을 쓰는 3×4 격자이고 숫자 배치가 매번 바뀝니다. 맨 아래 줄은 왼쪽 빈칸, 가운데 숫자, 오른쪽 지우기입니다. 현재 앱과는 다를 수 있습니다.'),
+        D('캡처 속 키 열의 가로 위치는 화면 폭의 0.16·0.50·0.83이고, 공개 데이터에서 추정한 키 중심은 0.16·0.51·0.84입니다. 맨 아래 줄에 가운데 칸만 숫자인 것도 같습니다. 공개 데이터가 이런 전체 폭 키패드에서 수집됐을 가능성이 높습니다(추정).'),
       ],
-      design: ['키패드 폭을 줄이고 키 사이 간격을 좁혀 엄지 이동 거리를 줄였습니다. 키 높이는 거의 유지했습니다.', '숫자 배치는 매번 무작위로 섞습니다. 보안 장치는 그대로입니다.', '키패드 위 버튼으로 왼손·가운데·오른손 위치를 바로 바꿀 수 있습니다.', '설정에서 "기본"을 고르면 넓은 기본 배치와 비교할 수 있습니다.'],
+      design: ['키패드 폭을 줄이고 키 사이 간격을 좁혀 엄지 이동 거리를 줄였습니다. 키 높이는 거의 유지했습니다.', '숫자 배치는 매번 무작위로 섞습니다. 보안 장치는 그대로입니다.', '키패드 위 버튼으로 왼손·가운데·오른손 위치를 바로 바꿀 수 있습니다.', '설정에서 "전체 폭 (현재 방식)"을 고르면 현재 방식과 비교할 수 있습니다. 비교 모드에서는 두 배치의 입력 시간을 직접 잴 수 있습니다.'],
       limits: [X('키 간격을 줄이면 잘못 누르는 경우가 늘 수 있습니다. 이 맞교환은 여러 사람이 참여한 테스트로만 판단할 수 있습니다.'), X('공개 데이터의 키패드 실제 크기(mm)는 알 수 없어 거리는 "칸" 단위로만 비교했습니다.')],
     },
     onehand: {
@@ -523,13 +525,13 @@ function notesData() {
         L('개인정보보호법상 민감정보 별도 동의(법 제23조)와 연결해, 동의를 거둘 수 있는 자리가 필요합니다.'),
         D('기기 관련 변수 B에 따라 키패드 모양 자체가 다릅니다(B=1의 세로 키 간격이 더 넓음). 폰을 바꾸면 입력 습관도 달라질 수 있어 "다시 익히기"를 둡니다.'),
       ],
-      design: ['행동 확인 끄기, 새 기기에서 다시 익히기, 쌓인 입력 정보 지우기를 한 곳에 모았습니다.', '키패드 위치(기본, 왼손, 엄지 가운데, 오른손)를 고를 수 있습니다.'],
+      design: ['행동 확인 끄기, 새 기기에서 다시 익히기, 쌓인 입력 정보 지우기를 한 곳에 모았습니다.', '키패드 위치(전체 폭 현재 방식, 왼손, 엄지 가운데, 오른손)를 고를 수 있습니다.'],
       limits: [X('다시 익히는 기간과 그동안의 보안 수준은 정책 영역이라 정하지 않았습니다.')],
     },
     compare: {
       title: '비교 모드', tags: ['H1 체험'],
       ev: [D(reachLine)],
-      design: ['같은 연습용 PIN을 기본 배치와 엄지 배치로 5회씩 입력하고, 입력 시간·간격·흔들림·키 중심 벗어남을 비교합니다.', '먼저 하는 쪽이 불리할 수 있어 순서를 무작위로 정합니다.', '입력 방식(터치/마우스)을 기록해 마우스가 섞이면 알려 줍니다.'],
+      design: ['같은 연습용 PIN을 현재 방식(전체 폭)과 엄지 배치로 5회씩 입력하고, 입력 시간·간격·흔들림·키 중심 벗어남을 비교합니다.', '먼저 하는 쪽이 불리할 수 있어 순서를 무작위로 정합니다.', '입력 방식(터치/마우스)을 기록해 마우스가 섞이면 알려 줍니다.'],
       limits: [X('한 사람의 결과라 일반화할 수 없습니다.'), X('웹 키패드는 네이티브 앱과 측정 환경이 달라 공개 데이터 수치와 직접 비교하지 않습니다.')],
     },
   };

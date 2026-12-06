@@ -63,9 +63,10 @@
 .kp .key { border: 0; font: inherit; font-weight: 600; color: var(--p-ink); background: var(--p-key); border-radius: 14px; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .kp .key:active { background: var(--p-accent-soft); }
 .kp .key.fn, .kp.thumb .key.fn, .kp.standard .key.fn { background: transparent; font-size: 14px; color: var(--p-sub); }
-/* 기본 배치: 화면 폭 전체, 넓은 간격, 화면 중간부터 */
-.kp.standard { width: 100%; gap: 14px 16px; margin-bottom: 36px; }
-.kp.standard .key { height: 62px; font-size: 24px; }
+/* 현재 방식 재현: 화면 아래쪽 전체 폭, 키 배경 없이 숫자만 (2021년 앱 캡처 기준) */
+.kp.standard { width: calc(100% + 40px); margin: 0 -20px -20px; padding: 10px 0 22px; gap: 0; background: var(--p-bg); border-top: 1px solid var(--p-line); }
+.kp.standard .key { height: 56px; font-size: 23px; font-weight: 500; background: transparent; border-radius: 0; }
+.kp .key.empty { display: block; background: transparent; cursor: default; }
 /* 엄지 배치: 폭을 줄이고 간격을 좁혀 아래쪽에 붙임. 키 높이는 유지 */
 .kp.thumb { width: 74%; gap: 6px; margin-bottom: 4px; }
 .kp.thumb .key { height: 58px; font-size: 22px; }
