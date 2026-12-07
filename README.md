@@ -1,6 +1,6 @@
 # SafeMoment — Auth Study Lab
 
-카카오뱅크 AI 인증·금융 보안(생체인증, 본인인증, 무자각 인증) 학습 앱과 이후 토이프로젝트를 모아 두는 개인 학습 저장소입니다.
+ 토이프로젝트를 모아 두는 개인 학습 저장소입니다.
 
 - 배포: https://safemomentstudy.vercel.app/
 - 학습 앱: 루트의 `index.html` (Auth Study Lab 2.0, 정적 HTML 한 파일)
